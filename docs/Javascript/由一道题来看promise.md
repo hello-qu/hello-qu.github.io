@@ -1,6 +1,7 @@
 ---
 title: 由一道题来看Promise
 date: 2019-04-20 07:50
+tags: [Javascript, 前端]
 ---
 
 就在前一段时间，刚刚开年，不少童鞋在面试和在面试的路上，既然要面试，就不得不提到面试题，毕竟做题是最直观反映面试者的编程能力，也有不少人把面试题拍照过来让我帮忙😓，好吧 其实我也并没有帮多大的忙，倒是有几道题让我印象深刻，其中有一道原题是这样的。
@@ -46,7 +47,7 @@ function (food){
 ```
 
 我们看看输出的结果
-￼￼![](http://7xo4z9.com1.z0.glb.clouddn.com/screenshot.png)
+<!-- 原七牛测试域名外链图片已失效：http://7xo4z9.com1.z0.glb.clouddn.com/screenshot.png -->
  很明显，顺序倒了。
 
 所以说 直接用setTimeout的方法并不可行，那么还有没有其他的方法呢，这时`Promise` 登场了。
@@ -107,7 +108,7 @@ Person.prototype.eat = function(food) {
 
 ```	
 
-￼￼![](http://7xo4z9.com1.z0.glb.clouddn.com/90BABCEF-629B-417E-B101-35D33E8EE2C1.png)
+<!-- 原七牛测试域名外链图片已失效：http://7xo4z9.com1.z0.glb.clouddn.com/90BABCEF-629B-417E-B101-35D33E8EE2C1.png -->
 
 这样的话，貌似可以来完成了。 我们在来看看 面试题，上面有个东东叫“以此类推”，也就是说后来有类似的调用也可以完成，那么到底行不行呢，比如我们睡觉后面再加上跑步40秒，洗澡5秒之类的，是不是也可以。
 

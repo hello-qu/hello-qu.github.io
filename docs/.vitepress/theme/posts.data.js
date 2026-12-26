@@ -1,14 +1,48 @@
 import { createContentLoader } from 'vitepress'
+import { parsePostDate } from '../utils/date.js'
+import {
+  computeReadingStats,
+  decodeUriSafe,
+  extractExcerpt,
+  getCategoryByPath,
+  isArticleUrl,
+  normalizePostUrl,
+  normalizeTags
+} from '../utils/posts.js'
 
-export default createContentLoader('**/*.md', {
+export default createContentLoader(['Javascript/*.md', 'others/*.md'], {
+  includeSrc: true,
+  render: false,
   transform(raw) {
     return raw
-      .filter(page => !page.url.endsWith('index.html') && !page.url.endsWith('README.html'))
-      .map(page => ({
-        title: page.frontmatter?.title || page.url.split('/').pop().replace('.html', ''),
-        url: page.url,
-        date: page.frontmatter?.date || new Date(0),
-        tags: page.frontmatter?.tags || []
-      }))
+      .filter((page) => isArticleUrl(page.url))
+      .map((page) => {
+        const cleanUrl = normalizePostUrl(page.url)
+        const decodedUrl = decodeUriSafe(cleanUrl)
+        const fallbackTitle = decodedUrl.split('/').pop() || '未命名文章'
+        const dateInfo = parsePostDate(page.frontmatter?.date)
+        const category = getCategoryByPath(decodedUrl)
+        const { wordCount, readingTime } = computeReadingStats(page.src)
+        const excerpt = extractExcerpt(page.src, page.frontmatter?.description)
+
+        return {
+          title: page.frontmatter?.title || fallbackTitle,
+          url: cleanUrl,
+          date: dateInfo.iso,
+          dateText: dateInfo.formatted,
+          year: dateInfo.year,
+          monthDay: dateInfo.monthDay,
+          timestamp: dateInfo.timestamp,
+          tags: normalizeTags(page.frontmatter?.tags),
+          category: category.key,
+          categoryDir: category.dir,
+          categoryLabel: category.label,
+          categoryLink: category.link,
+          wordCount,
+          readingTime,
+          excerpt
+        }
+      })
+      .sort((a, b) => b.timestamp - a.timestamp)
   }
 })

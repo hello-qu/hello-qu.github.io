@@ -1,6 +1,7 @@
-# QuJun 博客
+---
+layout: page
+title: QuJun
+titleTemplate: ':title · 写代码，也写生活'
+---
 
-欢迎来到我的博客！
-
-- [🧑🏼‍💻 前端](/Javascript/)
-- [🏞️ 杂记](/others/) 
+<HomePage />

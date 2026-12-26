@@ -1,43 +1,33 @@
-import fs from 'fs'
-import path from 'path'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import matter from 'gray-matter'
+import { normalizeTags } from '../.vitepress/utils/posts.js'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 export default {
-  // 动态生成所有标签的路由
   paths() {
-    // 递归获取目录下所有 md 文件
-    function getAllMarkdownFiles(dir, fileList = []) {
-      const files = fs.readdirSync(dir)
-      files.forEach(file => {
-        const filePath = path.join(dir, file)
-        const stat = fs.statSync(filePath)
-        if (stat.isDirectory()) {
-          getAllMarkdownFiles(filePath, fileList)
-        } else if (file.endsWith('.md')) {
-          fileList.push(filePath)
-        }
-      })
-      return fileList
-    }
-
-    // docs 目录路径
     const docsDir = path.resolve(__dirname, '..')
-    // 获取所有 md 文件
-    const files = getAllMarkdownFiles(docsDir)
+    const articleDirs = ['Javascript', 'others']
     const tags = new Set()
 
-    // 遍历所有 md 文件，收集标签
-    files.forEach(file => {
-      const content = fs.readFileSync(file, 'utf-8')
-      const fm = matter(content)
-      if (Array.isArray(fm.data.tags)) {
-        fm.data.tags.forEach(tag => tags.add(tag))
-      } else if (typeof fm.data.tags === 'string') {
-        tags.add(fm.data.tags)
-      }
-    })
+    for (const dir of articleDirs) {
+      const absDir = path.join(docsDir, dir)
+      if (!fs.existsSync(absDir)) continue
 
-    // 返回所有标签的动态路由参数
-    return Array.from(tags).map(tag => ({ params: { tag } }))
+      for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
+        if (!entry.isFile() || !entry.name.endsWith('.md')) continue
+        if (/^(index|README)\.md$/i.test(entry.name)) continue
+
+        const content = fs.readFileSync(path.join(absDir, entry.name), 'utf-8')
+        const { data } = matter(content)
+        for (const tag of normalizeTags(data.tags)) {
+          tags.add(tag)
+        }
+      }
+    }
+
+    return Array.from(tags).map((tag) => ({ params: { tag } }))
   }
 }

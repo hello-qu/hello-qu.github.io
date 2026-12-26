@@ -1,12 +1,17 @@
-name: GitHub Actions Build and Deploy Demo
+name: Build and Deploy Blog
 
 on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
-permissions:  # ✅ 让 GITHUB_TOKEN 拥有对 Pages 的写权限
+permissions:
   contents: write
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
 
 jobs:
   build-and-deploy:
@@ -14,17 +19,29 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Install and Build
-        run: |
-          npm install
-          npm run build
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build site
+        run: pnpm build
 
       - name: Deploy to GitHub Pages
-        uses: JamesIves/github-pages-deploy-action@v4.4.0
+        uses: JamesIves/github-pages-deploy-action@v4
         with:
-          branch: gh-pages            # 推送到 gh-pages 分支
-          folder: docs/.vitepress/dist # 你的构建产物目录
-          clean: true                 # ✅ 自动清理旧文件
+          branch: gh-pages
+          folder: docs/.vitepress/dist
+          clean: true
           token: ${{ secrets.GITHUB_TOKEN }}

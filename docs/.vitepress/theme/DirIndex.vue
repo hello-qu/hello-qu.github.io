@@ -1,39 +1,171 @@
 <script setup>
-import { useData } from 'vitepress'
 import { computed } from 'vue'
-import { data as posts} from './posts.data.js'
+import { useData } from 'vitepress'
+import { data as posts } from './posts.data.js'
+import { CATEGORIES } from '../utils/posts.js'
 
 const { page } = useData()
 
-// 获取当前目录路径（相对 docs 目录）
-const basePath = computed(() => {
-  const path = page.value.relativePath
-  return path.split('/').slice(0, -1).join('/') + '/'
+const currentDir = computed(() => {
+  const rel = page.value.relativePath || ''
+  return rel.split('/')[0] || ''
 })
 
-// 过滤当前目录下的文章和当前子目录
+const categoryInfo = computed(() => {
+  return (
+    CATEGORIES[currentDir.value] || {
+      key: 'all',
+      dir: currentDir.value,
+      label: '文章',
+      title: '文章列表',
+      subtitle: ''
+    }
+  )
+})
+
+const kickerText = computed(() =>
+  categoryInfo.value.key === 'tech' ? 'TECH NOTES' : 'ESSAYS & THOUGHTS'
+)
+
 const list = computed(() => {
-  return posts
-    .filter(post => {
-      return post.url.includes(basePath.value) 
-        && !post.url.endsWith('README.html')
-        && !post.url.endsWith('index.html')
-        && post.url !== ('/' + basePath.value)
-    })
-    .sort((a, b) => new Date(b.date) - new Date(a.date))
+  if (!currentDir.value) return posts
+  return posts.filter((post) => post.categoryDir === currentDir.value)
 })
 </script>
 
 <template>
-  <div class="max-w-3xl mx-auto p-12">
-    <div class="text-3xl font-bold mb-5">文章列表</div>
-    <ul class="space-y-3">
-      <li v-for="item in list" :key="item.url" class="list-disc">
-        <a :href="item.url" style="color:#3451b2; text-decoration: underline;" class="hover:text-green-600 font-medium">
-          {{ item.title }}
-        </a>
-        <span class="text-gray-500 ml-2">{{ new Date(item.date).toLocaleDateString() }}</span>
+  <div class="blog-shell">
+    <header class="blog-page-header">
+      <p class="blog-kicker">{{ kickerText }}</p>
+      <h1 class="blog-page-title">
+        {{ categoryInfo.title }}
+        <span class="blog-count-badge">共 {{ list.length }} 篇</span>
+      </h1>
+      <p v-if="categoryInfo.subtitle" class="blog-page-subtitle">
+        {{ categoryInfo.subtitle }}
+      </p>
+    </header>
+
+    <ul v-if="list.length" class="dir-list" role="list">
+      <li v-for="item in list" :key="item.url" class="dir-item">
+        <article class="dir-article">
+          <div class="dir-article__head">
+            <h2 class="dir-article__title blog-serif">
+              <a :href="item.url">{{ item.title }}</a>
+            </h2>
+            <div class="dir-article__meta">
+              <time :datetime="item.date" class="blog-date">{{ item.dateText }}</time>
+              <span class="dir-article__sep" aria-hidden="true">·</span>
+              <span class="dir-article__read">{{ item.readingTime }} 分钟</span>
+            </div>
+          </div>
+
+          <p v-if="item.excerpt" class="dir-article__excerpt">
+            {{ item.excerpt }}
+          </p>
+
+          <div v-if="item.tags.length" class="dir-article__tags">
+            <a
+              v-for="tag in item.tags"
+              :key="tag"
+              :href="`/tags/${encodeURIComponent(tag)}`"
+              class="blog-tag-pill"
+            >
+              # {{ tag }}
+            </a>
+          </div>
+        </article>
       </li>
     </ul>
+
+    <p v-else class="dir-empty">这个栏目暂时还没有文章。</p>
   </div>
 </template>
+
+<style scoped>
+.dir-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.dir-item {
+  padding-block: 1.45rem;
+}
+
+.dir-item:first-child {
+  padding-block-start: 0.25rem;
+}
+
+.dir-item:not(:last-child) {
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+
+.dir-article__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.dir-article__title {
+  margin: 0;
+  font-size: 1.18rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.dir-article__title a {
+  color: var(--vp-c-text-1);
+  text-decoration: none;
+  transition: color 0.18s ease;
+}
+
+.dir-article__title a:hover {
+  color: var(--vp-c-brand-1);
+}
+
+.dir-article__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+  font-size: 0.82rem;
+  color: var(--vp-c-text-3);
+}
+
+.dir-article__sep {
+  opacity: 0.5;
+}
+
+.dir-article__read {
+  white-space: nowrap;
+}
+
+.dir-article__excerpt {
+  margin-block: 0.6rem 0;
+  font-size: 0.93rem;
+  line-height: 1.75;
+  color: var(--vp-c-text-2);
+  text-wrap: pretty;
+}
+
+.dir-article__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-block-start: 0.85rem;
+}
+
+.dir-empty {
+  color: var(--vp-c-text-3);
+  font-size: 0.95rem;
+}
+
+@media (max-width: 640px) {
+  .dir-article__head {
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+}
+</style>

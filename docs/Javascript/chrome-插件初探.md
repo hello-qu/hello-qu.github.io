@@ -1,7 +1,7 @@
 ---
 title: chrome 插件初探
 date: 2017-08-12 23:43
-tags:
+tags: [前端, Chrome插件]
 ---
 
 Google chrome 插件利用了chrome 的内置原生的api，增强浏览器的功能，实现对网页的控制，监听页面的变化 网络请求 等等。
