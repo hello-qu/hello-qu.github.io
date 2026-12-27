@@ -39,7 +39,7 @@ const currentPost = computed(() => {
       <a
         v-for="tag in currentPost.tags"
         :key="tag"
-        :href="`/tags/${encodeURIComponent(tag)}`"
+        :href="`/tags/${encodeURIComponent(tag)}.html`"
         class="blog-tag-pill"
       >
         # {{ tag }}

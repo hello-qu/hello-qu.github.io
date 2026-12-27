@@ -21,7 +21,7 @@ const totalCount = computed(() => posts.length)
         年起的技术笔记与生活随笔；隔了些年重新翻开，决定把这处安静的小院再收拾出来，继续慢慢写。
       </p>
       <nav class="home-intro__links" aria-label="个人入口">
-        <a href="/about">关于我</a>
+        <a href="/about.html">关于我</a>
         <span class="home-intro__sep" aria-hidden="true">/</span>
         <a href="https://github.com/hello-qu" target="_blank" rel="noopener noreferrer">GitHub</a>
         <span class="home-intro__sep" aria-hidden="true">/</span>

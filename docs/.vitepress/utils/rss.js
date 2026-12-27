@@ -53,7 +53,7 @@ export async function generateRss(siteConfig) {
       const raw = fs.readFileSync(absPath, 'utf-8')
       const { data } = matter(raw)
       const slug = filename.replace(/\.md$/, '')
-      const urlPath = `/${dir}/${slug}`
+      const urlPath = `/${dir}/${slug}.html`
       const fullUrl = `${SITE_URL}${encodeUrlPath(urlPath)}`
       const dateInfo = parsePostDate(data.date)
       const category = getCategoryByPath(urlPath)

@@ -23,7 +23,8 @@ export default defineConfig({
   titleTemplate: ':title · QuJun',
   description: SITE_DESCRIPTION,
   base: '/',
-  cleanUrls: true,
+  // Keep .html suffix so percent-encoded CJK/space URLs hit static files directly on GitHub Pages
+  cleanUrls: false,
   lastUpdated: true,
 
   sitemap: {
@@ -91,7 +92,7 @@ export default defineConfig({
       '/' +
       relativePath
         .replace(/(^|\/)index\.md$/, '$1')
-        .replace(/\.md$/, '')
+        .replace(/\.md$/, '.html')
     const canonicalUrl = `${SITE_URL}${encodeUrlPath(urlPath === '/' ? '' : urlPath)}`
     const pageTitle = pageData.title ? `${pageData.title} · ${SITE_TITLE}` : SITE_TITLE
 
@@ -127,7 +128,7 @@ export default defineConfig({
       { text: '随笔', link: '/others/', activeMatch: '^/others/' },
       { text: '归档', link: '/archive/', activeMatch: '^/archive/' },
       { text: '标签', link: '/tags/', activeMatch: '^/tags/' },
-      { text: '关于', link: '/about', activeMatch: '^/about' }
+      { text: '关于', link: '/about.html', activeMatch: '^/about' }
     ],
 
     socialLinks: [

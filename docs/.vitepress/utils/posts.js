@@ -70,6 +70,12 @@ export function normalizePostUrl(url) {
   return String(url || '').replace(/\.html$/, '')
 }
 
+export function ensureHtmlUrl(url) {
+  const str = String(url || '')
+  if (!str || str.endsWith('/') || str.endsWith('.html')) return str
+  return `${str}.html`
+}
+
 export function decodeUriSafe(str) {
   try {
     return decodeURI(str)
@@ -87,7 +93,7 @@ export function decodeComponentSafe(str) {
 }
 
 export function encodeUrlPath(urlPath) {
-  const clean = decodeUriSafe(normalizePostUrl(urlPath))
+  const clean = decodeUriSafe(String(urlPath || ''))
   return clean
     .split('/')
     .map((segment) => (segment ? encodeURIComponent(segment) : ''))

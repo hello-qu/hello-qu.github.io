@@ -81,7 +81,7 @@ const visiblePosts = computed(() => {
       <a
         v-for="tag in tagStats"
         :key="tag.name"
-        :href="`/tags/${encodeURIComponent(tag.name)}`"
+        :href="`/tags/${encodeURIComponent(tag.name)}.html`"
         class="blog-tag-pill"
         :class="{ 'is-active': currentTag === tag.name }"
         :aria-current="currentTag === tag.name ? 'page' : undefined"

@@ -68,7 +68,7 @@ const list = computed(() => {
             <a
               v-for="tag in item.tags"
               :key="tag"
-              :href="`/tags/${encodeURIComponent(tag)}`"
+              :href="`/tags/${encodeURIComponent(tag)}.html`"
               class="blog-tag-pill"
             >
               # {{ tag }}

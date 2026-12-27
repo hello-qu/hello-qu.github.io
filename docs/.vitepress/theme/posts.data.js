@@ -3,6 +3,7 @@ import { parsePostDate } from '../utils/date.js'
 import {
   computeReadingStats,
   decodeUriSafe,
+  ensureHtmlUrl,
   extractExcerpt,
   getCategoryByPath,
   isArticleUrl,
@@ -17,8 +18,8 @@ export default createContentLoader(['Javascript/*.md', 'others/*.md'], {
     return raw
       .filter((page) => isArticleUrl(page.url))
       .map((page) => {
-        const cleanUrl = normalizePostUrl(page.url)
-        const decodedUrl = decodeUriSafe(cleanUrl)
+        const postUrl = ensureHtmlUrl(page.url)
+        const decodedUrl = decodeUriSafe(normalizePostUrl(postUrl))
         const fallbackTitle = decodedUrl.split('/').pop() || '未命名文章'
         const dateInfo = parsePostDate(page.frontmatter?.date)
         const category = getCategoryByPath(decodedUrl)
@@ -27,7 +28,7 @@ export default createContentLoader(['Javascript/*.md', 'others/*.md'], {
 
         return {
           title: page.frontmatter?.title || fallbackTitle,
-          url: cleanUrl,
+          url: postUrl,
           date: dateInfo.iso,
           dateText: dateInfo.formatted,
           year: dateInfo.year,
