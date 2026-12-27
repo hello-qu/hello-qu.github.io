@@ -9,28 +9,107 @@ const activeAlt = ref('')
 
 let cleanupDocListeners = []
 let cleanupFallbackListeners = []
+let supportsDisplayTransition
+let closeToken = 0
+
+function canTransitionDisplay() {
+  if (supportsDisplayTransition !== undefined) return supportsDisplayTransition
+  if (
+    typeof window === 'undefined' ||
+    !window.CSS?.supports?.('transition-behavior', 'allow-discrete') ||
+    !document.body
+  ) {
+    return false
+  }
+  const probe = document.createElement('div')
+  probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;'
+  document.body.appendChild(probe)
+  getComputedStyle(probe).display
+  probe.style.display = 'none'
+  supportsDisplayTransition = getComputedStyle(probe).display === 'block'
+  probe.remove()
+  return supportsDisplayTransition
+}
+
+function supportsTopLayerExit() {
+  return (
+    typeof window !== 'undefined' &&
+    Boolean(window.CSS?.supports?.('overlay', 'auto')) &&
+    canTransitionDisplay()
+  )
+}
 
 function openLightbox(img) {
-  if (!img || !img.src || !dialogRef.value) return
+  const dialog = dialogRef.value
+  if (!img || !img.src || !dialog) return
+  closeToken++
+  dialog.removeAttribute('data-closing')
   activeSrc.value = img.currentSrc || img.src
   activeAlt.value = (img.alt || '').trim()
-  if (!dialogRef.value.open) {
-    dialogRef.value.showModal()
+  if (!dialog.open) {
+    dialog.showModal()
   }
 }
 
-function closeLightbox() {
-  if (dialogRef.value?.open) {
-    dialogRef.value.close()
+async function closeLightbox({ instant = false } = {}) {
+  const dialog = dialogRef.value
+  if (!dialog?.open) return
+
+  if (instant) {
+    dialog.removeAttribute('data-closing')
+    dialog.close()
+    activeSrc.value = ''
+    activeAlt.value = ''
+    return
+  }
+
+  if (!supportsTopLayerExit()) {
+    if (dialog.hasAttribute('data-closing')) return
+    const token = ++closeToken
+    dialog.setAttribute('data-closing', '')
+    const animations = dialog.getAnimations({ subtree: true })
+    if (animations.length > 0) {
+      await Promise.race([
+        Promise.allSettled(animations.map((a) => a.finished)),
+        new Promise((resolve) => setTimeout(resolve, 500))
+      ])
+    }
+    if (token !== closeToken || !dialog.hasAttribute('data-closing')) return
+    dialog.removeAttribute('data-closing')
+  }
+
+  if (dialog.open) {
+    dialog.close()
   }
 }
 
-function onDialogClose() {
-  if (dialogRef.value) {
-    dialogRef.value.returnValue = ''
+function onDialogCancel(e) {
+  if (!supportsTopLayerExit()) {
+    e.preventDefault()
+    closeLightbox()
   }
-  activeSrc.value = ''
-  activeAlt.value = ''
+}
+
+async function onDialogClose() {
+  const dialog = dialogRef.value
+  if (!dialog) return
+  dialog.returnValue = ''
+
+  const token = ++closeToken
+  if (supportsTopLayerExit()) {
+    const animations = dialog.getAnimations({ subtree: true })
+    if (animations.length > 0) {
+      await Promise.race([
+        Promise.allSettled(animations.map((a) => a.finished)),
+        new Promise((resolve) => setTimeout(resolve, 500))
+      ])
+    }
+  }
+
+  if (token === closeToken && !dialog.open) {
+    activeSrc.value = ''
+    activeAlt.value = ''
+  }
 }
 
 function bindArticleImages() {
@@ -122,7 +201,7 @@ onMounted(() => {
 watch(
   () => route.path,
   async () => {
-    closeLightbox()
+    closeLightbox({ instant: true })
     await nextTick()
     bindArticleImages()
   }
@@ -140,6 +219,7 @@ onBeforeUnmount(() => {
     class="blog-lightbox"
     closedby="any"
     aria-label="图片放大预览"
+    @cancel="onDialogCancel"
     @close="onDialogClose"
   >
     <div class="blog-lightbox__frame">
@@ -148,7 +228,7 @@ onBeforeUnmount(() => {
         class="blog-lightbox__close"
         aria-label="关闭图片预览"
         autofocus
-        @click="closeLightbox"
+        @click="closeLightbox()"
       >
         <span aria-hidden="true">×</span>
       </button>
@@ -172,6 +252,39 @@ dialog.blog-lightbox {
   max-height: 92dvh;
   margin: auto;
   overflow: visible;
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: var(--blog-dur-base);
+  transition-timing-function: var(--blog-ease-out);
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.blog-lightbox {
+    transform: scale(0.96) translateY(6px);
+  }
+}
+
+dialog.blog-lightbox[open]:where(:not([data-closing])) {
+  opacity: 1;
+}
+
+@starting-style {
+  dialog.blog-lightbox[open]:where(:not([data-closing])) {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.blog-lightbox[open]:where(:not([data-closing])) {
+    transform: scale(1) translateY(0);
+  }
+
+  @starting-style {
+    dialog.blog-lightbox[open]:where(:not([data-closing])) {
+      transform: scale(0.96) translateY(6px);
+    }
+  }
 }
 
 dialog.blog-lightbox:modal {
@@ -179,11 +292,36 @@ dialog.blog-lightbox:modal {
 }
 
 dialog.blog-lightbox::backdrop {
+  background-color: rgba(20, 19, 17, 0);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  transition-property: background-color, backdrop-filter, -webkit-backdrop-filter, display, overlay;
+  transition-duration: var(--blog-dur-base);
+  transition-timing-function: var(--blog-ease-out);
+  transition-behavior: allow-discrete;
+}
+
+dialog.blog-lightbox[open]:where(:not([data-closing]))::backdrop {
   background-color: rgba(20, 19, 17, 0.78);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  overflow: hidden;
-  overscroll-behavior: contain;
+}
+
+@starting-style {
+  dialog.blog-lightbox[open]:where(:not([data-closing]))::backdrop {
+    background-color: rgba(20, 19, 17, 0);
+    backdrop-filter: blur(0px);
+    -webkit-backdrop-filter: blur(0px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.blog-lightbox,
+  dialog.blog-lightbox::backdrop {
+    transition-duration: 100ms;
+  }
 }
 
 .blog-lightbox__frame {
@@ -215,12 +353,26 @@ dialog.blog-lightbox::backdrop {
   line-height: 1;
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+  transition:
+    background-color var(--blog-dur-fast) var(--blog-ease-out),
+    color var(--blog-dur-fast) var(--blog-ease-out),
+    border-color var(--blog-dur-fast) var(--blog-ease-out),
+    transform var(--blog-dur-fast) var(--blog-ease-out);
 }
 
 .blog-lightbox__close:hover {
   border-color: var(--vp-c-brand-1);
   color: var(--vp-c-brand-1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .blog-lightbox__close:hover {
+    transform: scale(1.06);
+  }
+
+  .blog-lightbox__close:active {
+    transform: scale(0.94);
+  }
 }
 
 .blog-lightbox__figure {

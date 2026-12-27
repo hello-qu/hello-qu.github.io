@@ -36,7 +36,7 @@ const yearSpan = computed(() => {
       </p>
     </header>
 
-    <div class="archive-timeline">
+    <div class="archive-timeline blog-stagger-list">
       <section
         v-for="group in groupedByYear"
         :key="group.year"
@@ -120,12 +120,23 @@ const yearSpan = computed(() => {
   border-radius: 50%;
   background-color: var(--vp-c-bg);
   border: 1.5px solid var(--blog-accent-warm);
-  transition: background-color 0.18s ease, border-color 0.18s ease;
+  transition:
+    background-color var(--blog-dur-fast) var(--blog-ease-out),
+    border-color var(--blog-dur-fast) var(--blog-ease-out),
+    box-shadow var(--blog-dur-fast) var(--blog-ease-out),
+    transform var(--blog-dur-fast) var(--blog-ease-out);
 }
 
 .archive-item:hover::before {
   background-color: var(--vp-c-brand-1);
   border-color: var(--vp-c-brand-1);
+  box-shadow: 0 0 0 3px var(--vp-c-brand-soft);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .archive-item:hover::before {
+    transform: scale(1.35);
+  }
 }
 
 .archive-item__link {
@@ -134,11 +145,17 @@ const yearSpan = computed(() => {
   gap: 1rem;
   padding-block: 0.65rem;
   text-decoration: none;
-  transition: transform 0.18s ease;
+  transition: transform var(--blog-dur-fast) var(--blog-ease-out);
 }
 
-.archive-item__link:hover {
-  transform: translateX(3px);
+@media (prefers-reduced-motion: no-preference) {
+  .archive-item__link:hover {
+    transform: translateX(4px);
+  }
+
+  .archive-item__link:active {
+    transform: translateX(2px) scale(0.995);
+  }
 }
 
 .archive-item__date {
@@ -151,7 +168,7 @@ const yearSpan = computed(() => {
   font-size: 0.98rem;
   color: var(--vp-c-text-1);
   line-height: 1.55;
-  transition: color 0.18s ease;
+  transition: color var(--blog-dur-fast) var(--blog-ease-out);
 }
 
 .archive-item__link:hover .archive-item__title {

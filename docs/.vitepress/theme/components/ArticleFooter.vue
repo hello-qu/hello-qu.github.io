@@ -30,15 +30,19 @@ const olderPost = computed(() =>
 <template>
   <footer v-if="currentPost" class="article-footer">
     <nav class="article-footer__nav" aria-label="相邻文章导航">
-      <a v-if="newerPost" :href="newerPost.url" class="article-footer__card">
-        <span class="article-footer__label">← 较新一篇</span>
+      <a v-if="newerPost" :href="newerPost.url" class="article-footer__card is-prev">
+        <span class="article-footer__label">
+          <span class="article-footer__arrow" aria-hidden="true">←</span> 较新一篇
+        </span>
         <span class="article-footer__title blog-serif">{{ newerPost.title }}</span>
         <span class="blog-date">{{ newerPost.dateText }}</span>
       </a>
       <div v-else class="article-footer__placeholder" aria-hidden="true"></div>
 
       <a v-if="olderPost" :href="olderPost.url" class="article-footer__card is-right">
-        <span class="article-footer__label">较早一篇 →</span>
+        <span class="article-footer__label">
+          较早一篇 <span class="article-footer__arrow" aria-hidden="true">→</span>
+        </span>
         <span class="article-footer__title blog-serif">{{ olderPost.title }}</span>
         <span class="blog-date">{{ olderPost.dateText }}</span>
       </a>
@@ -75,9 +79,10 @@ const olderPost = computed(() =>
   background-color: var(--blog-surface-card);
   text-decoration: none;
   transition:
-    border-color 0.2s ease,
-    background-color 0.2s ease,
-    transform 0.2s ease;
+    border-color var(--blog-dur-base) var(--blog-ease-out),
+    background-color var(--blog-dur-base) var(--blog-ease-out),
+    box-shadow var(--blog-dur-base) var(--blog-ease-out),
+    transform var(--blog-dur-base) var(--blog-ease-out);
 }
 
 .article-footer__card.is-right {
@@ -88,7 +93,25 @@ const olderPost = computed(() =>
 .article-footer__card:hover {
   border-color: var(--vp-c-brand-1);
   background-color: var(--blog-surface-hover);
-  transform: translateY(-1px);
+  box-shadow: var(--blog-shadow-soft);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .article-footer__card:hover {
+    transform: translateY(-2px);
+  }
+
+  .article-footer__card:active {
+    transform: translateY(0) scale(0.985);
+  }
+
+  .article-footer__card.is-prev:hover .article-footer__arrow {
+    transform: translateX(-3px);
+  }
+
+  .article-footer__card.is-right:hover .article-footer__arrow {
+    transform: translateX(3px);
+  }
 }
 
 .article-footer__label {
@@ -96,11 +119,17 @@ const olderPost = computed(() =>
   color: var(--vp-c-text-3);
 }
 
+.article-footer__arrow {
+  display: inline-block;
+  transition: transform var(--blog-dur-fast) var(--blog-ease-out);
+}
+
 .article-footer__title {
   font-size: 0.98rem;
   font-weight: 600;
   color: var(--vp-c-text-1);
   line-height: 1.45;
+  transition: color var(--blog-dur-fast) var(--blog-ease-out);
 }
 
 .article-footer__card:hover .article-footer__title {
@@ -120,7 +149,7 @@ const olderPost = computed(() =>
 .article-footer__back a {
   color: var(--vp-c-text-2);
   text-decoration: none;
-  transition: color 0.18s ease;
+  transition: color var(--blog-dur-fast) var(--blog-ease-out);
 }
 
 .article-footer__back a:hover {

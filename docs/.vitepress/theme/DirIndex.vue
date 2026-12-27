@@ -46,7 +46,7 @@ const list = computed(() => {
       </p>
     </header>
 
-    <ul v-if="list.length" class="dir-list" role="list">
+    <ul v-if="list.length" class="dir-list blog-stagger-list" role="list">
       <li v-for="item in list" :key="item.url" class="dir-item">
         <article class="dir-article">
           <div class="dir-article__head">
@@ -116,13 +116,27 @@ const list = computed(() => {
 }
 
 .dir-article__title a {
+  display: inline-block;
   color: var(--vp-c-text-1);
-  text-decoration: none;
-  transition: color 0.18s ease;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.26em;
+  text-decoration-thickness: 1px;
+  transition:
+    color var(--blog-dur-fast) var(--blog-ease-out),
+    text-decoration-color var(--blog-dur-fast) var(--blog-ease-out),
+    transform var(--blog-dur-fast) var(--blog-ease-out);
 }
 
 .dir-article__title a:hover {
   color: var(--vp-c-brand-1);
+  text-decoration-color: color-mix(in srgb, var(--vp-c-brand-1) 45%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dir-article__title a:active {
+    transform: translateY(1px);
+  }
 }
 
 .dir-article__meta {

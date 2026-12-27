@@ -54,7 +54,18 @@
   --blog-surface-card: #FDFBF8;
   --blog-surface-hover: #F2EDE4;
   --blog-nav-glass: rgba(250, 248, 244, 0.86);
+  --blog-nav-shadow: 0 1px 0 rgba(38, 35, 31, 0.04), 0 8px 24px rgba(38, 35, 31, 0.06);
   --blog-shadow-soft: 0 1px 2px rgba(38, 35, 31, 0.04), 0 8px 24px rgba(38, 35, 31, 0.05);
+
+  /* Motion design tokens (warm paper & calm deceleration) */
+  --blog-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --blog-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --blog-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --blog-dur-fast: 160ms;
+  --blog-dur-base: 220ms;
+  --blog-dur-page: 260ms;
+  --blog-dur-reveal: 400ms;
+  --blog-dur-theme: 320ms;
 
   /* VitePress chrome tokens */
   --vp-nav-bg-color: var(--blog-nav-glass);
@@ -107,6 +118,7 @@
   --blog-surface-card: #1F1D1A;
   --blog-surface-hover: #272420;
   --blog-nav-glass: rgba(24, 23, 21, 0.86);
+  --blog-nav-shadow: 0 1px 0 rgba(0, 0, 0, 0.24), 0 10px 28px rgba(0, 0, 0, 0.28);
   --blog-shadow-soft: 0 2px 6px rgba(0, 0, 0, 0.22), 0 12px 32px rgba(0, 0, 0, 0.26);
 
   /* VitePress chrome tokens */
@@ -135,6 +147,12 @@ html {
   text-rendering: optimizeLegibility;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.is-route-transitioning) {
+    scroll-behavior: smooth;
+  }
+}
+
 body {
   background-color: var(--vp-c-bg);
   background-image: radial-gradient(
@@ -158,6 +176,10 @@ body {
   outline-offset: 2px;
 }
 
+h1[tabindex='-1']:focus:not(:focus-visible) {
+  outline: none;
+}
+
 .blog-serif {
   font-family: var(--blog-font-serif);
   font-size-adjust: from-font;
@@ -173,6 +195,14 @@ body {
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--vp-c-divider) !important;
   background-color: var(--blog-nav-glass) !important;
+  transition:
+    background-color var(--blog-dur-base) var(--blog-ease-out),
+    border-color var(--blog-dur-base) var(--blog-ease-out),
+    box-shadow var(--blog-dur-base) var(--blog-ease-out);
+}
+
+html.is-scrolled .VPNavBar {
+  box-shadow: var(--blog-nav-shadow);
 }
 
 .VPNavBar .divider-line {
@@ -185,6 +215,7 @@ body {
   font-weight: 700;
   letter-spacing: 0.02em;
   color: var(--vp-c-text-1);
+  transition: color var(--blog-dur-fast) var(--blog-ease-out);
 }
 
 .VPNavBarTitle .title::after {
@@ -198,14 +229,85 @@ body {
   vertical-align: 0.08em;
 }
 
+.VPNavBarMenu {
+  position: relative;
+}
+
 .VPNavBarMenuLink {
+  position: relative;
   font-size: 0.92rem !important;
   letter-spacing: 0.01em;
+  transition:
+    color var(--blog-dur-fast) var(--blog-ease-out),
+    transform var(--blog-dur-fast) var(--blog-ease-out) !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .VPNavBarMenuLink:active {
+    transform: scale(0.96);
+  }
 }
 
 .VPNavBarMenuLink.active {
   color: var(--vp-c-brand-1) !important;
   font-weight: 600 !important;
+}
+
+/* Sliding pine-green active underline (CSS Anchor Positioning) */
+@supports (position-anchor: --vp-nav-active) {
+  .VPNavBarMenuLink.active {
+    anchor-name: --vp-nav-active;
+  }
+
+  .VPNavBarMenu:has(.VPNavBarMenuLink.active)::after {
+    content: '';
+    position: absolute;
+    position-anchor: --vp-nav-active;
+    inset-block-end: 0;
+    inset-inline-start: calc(anchor(self-start) + 12px);
+    inset-inline-end: calc(anchor(self-end) + 12px);
+    block-size: 2px;
+    border-radius: 999px;
+    background-color: var(--vp-c-brand-1);
+    pointer-events: none;
+  }
+
+  @media (forced-colors: active) {
+    .VPNavBarMenu:has(.VPNavBarMenuLink.active)::after {
+      background-color: CanvasText;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .VPNavBarMenu:has(.VPNavBarMenuLink.active)::after {
+      transition:
+        inset-inline-start var(--blog-dur-base) var(--blog-ease-out),
+        inset-inline-end var(--blog-dur-base) var(--blog-ease-out);
+    }
+  }
+}
+
+@supports not (position-anchor: --vp-nav-active) {
+  .VPNavBarMenu::after {
+    content: none;
+  }
+
+  .VPNavBarMenuLink.active::after {
+    content: '';
+    position: absolute;
+    inset-inline: 12px;
+    inset-block-end: 0;
+    block-size: 2px;
+    border-radius: 999px;
+    background-color: var(--vp-c-brand-1);
+    pointer-events: none;
+  }
+
+  @media (forced-colors: active) {
+    .VPNavBarMenuLink.active::after {
+      background-color: CanvasText;
+    }
+  }
 }
 
 .VPFooter {
@@ -225,7 +327,9 @@ body {
   text-decoration: underline;
   text-underline-offset: 0.2em;
   text-decoration-color: var(--vp-c-border);
-  transition: color 0.2s ease, text-decoration-color 0.2s ease;
+  transition:
+    color var(--blog-dur-fast) var(--blog-ease-out),
+    text-decoration-color var(--blog-dur-fast) var(--blog-ease-out);
 }
 
 .VPFooter a:hover {
@@ -233,11 +337,48 @@ body {
   text-decoration-color: var(--vp-c-brand-1);
 }
 
-/* Local Search modal warm surface harmony */
+/* Local Search modal warm surface harmony & entrance polish */
+@keyframes blog-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes blog-modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98) translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.VPLocalSearchBox .backdrop {
+  animation: blog-fade-in var(--blog-dur-fast) var(--blog-ease-out) both;
+}
+
 .VPLocalSearchBox .shell {
   background-color: var(--vp-c-bg-elv) !important;
   border: 1px solid var(--vp-c-border);
   box-shadow: var(--blog-shadow-soft);
+  animation: blog-fade-in var(--blog-dur-base) var(--blog-ease-out) both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .VPLocalSearchBox .shell {
+    animation: blog-modal-in var(--blog-dur-base) var(--blog-ease-out) both;
+  }
+}
+
+.VPLocalSearchBox .result {
+  transition:
+    border-color var(--blog-dur-fast) var(--blog-ease-out),
+    background-color var(--blog-dur-fast) var(--blog-ease-out) !important;
 }
 
 /* ==========================================================================
@@ -302,7 +443,9 @@ body {
   text-decoration-color: color-mix(in srgb, var(--vp-c-brand-1) 40%, transparent);
   text-underline-offset: 0.24em;
   text-decoration-thickness: 1px;
-  transition: color 0.18s ease, text-decoration-color 0.18s ease;
+  transition:
+    color var(--blog-dur-fast) var(--blog-ease-out),
+    text-decoration-color var(--blog-dur-fast) var(--blog-ease-out);
 }
 
 .vp-doc a:hover {
@@ -346,11 +489,15 @@ body {
   border: 1px solid var(--vp-c-divider);
   box-shadow: var(--blog-shadow-soft);
   cursor: zoom-in;
-  transition: transform 0.22s ease, box-shadow 0.22s ease;
+  transition:
+    transform var(--blog-dur-base) var(--blog-ease-out),
+    box-shadow var(--blog-dur-base) var(--blog-ease-out);
 }
 
-.vp-doc img:hover {
-  transform: translateY(-1px);
+@media (prefers-reduced-motion: no-preference) {
+  .vp-doc img:hover {
+    transform: translateY(-2px);
+  }
 }
 
 .vp-doc hr {
@@ -439,9 +586,10 @@ body {
   line-height: 1.4;
   text-decoration: none !important;
   transition:
-    background-color 0.18s ease,
-    border-color 0.18s ease,
-    color 0.18s ease;
+    background-color var(--blog-dur-fast) var(--blog-ease-out),
+    border-color var(--blog-dur-fast) var(--blog-ease-out),
+    color var(--blog-dur-fast) var(--blog-ease-out),
+    transform var(--blog-dur-fast) var(--blog-ease-out);
 }
 
 .blog-tag-pill:hover {
@@ -450,10 +598,21 @@ body {
   background-color: var(--vp-c-brand-soft);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .blog-tag-pill:active {
+    transform: scale(0.96);
+  }
+}
+
 .blog-tag-pill.is-active {
   border-color: var(--vp-c-brand-1);
   background-color: var(--vp-c-brand-1);
   color: var(--vp-c-bg);
+}
+
+.blog-arrow-right {
+  display: inline-block;
+  transition: transform var(--blog-dur-fast) var(--blog-ease-out);
 }
 
 .blog-date {
@@ -481,6 +640,271 @@ body {
   color: var(--vp-c-brand-1);
 }
 
+/* ==========================================================================
+   View Transitions (Route, Tag Filter, and Dark/Light Theme)
+   ========================================================================== */
+
+@keyframes blog-vt-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes blog-vt-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes blog-vt-results-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Scoped route transition: calm fixed navbar + subtle lift/fade content */
+html[data-vt-mode='route'] .VPNavBar {
+  view-transition-name: vp-nav;
+}
+
+html[data-vt-mode='route'] .blog-reading-progress {
+  view-transition-name: vp-progress;
+}
+
+html[data-vt-mode='route'] .blog-back-to-top {
+  view-transition-name: vp-back-top;
+}
+
+@supports (position-anchor: --vp-nav-active) {
+  html[data-vt-mode='route'] .VPNavBarMenu:has(.VPNavBarMenuLink.active)::after {
+    view-transition-name: vp-nav-indicator;
+  }
+}
+
+html[data-vt-mode='route']::view-transition-group(vp-nav),
+html[data-vt-mode='route']::view-transition-group(vp-progress),
+html[data-vt-mode='route']::view-transition-group(vp-back-top) {
+  animation-duration: var(--blog-dur-fast);
+  animation-timing-function: var(--blog-ease-out);
+}
+
+html[data-vt-mode='route']::view-transition-group(vp-nav-indicator) {
+  animation-duration: var(--blog-dur-base);
+  animation-timing-function: var(--blog-ease-out);
+}
+
+html[data-vt-mode='route']::view-transition-old(vp-nav),
+html[data-vt-mode='route']::view-transition-new(vp-nav),
+html[data-vt-mode='route']::view-transition-old(vp-progress),
+html[data-vt-mode='route']::view-transition-new(vp-progress),
+html[data-vt-mode='route']::view-transition-old(vp-back-top),
+html[data-vt-mode='route']::view-transition-new(vp-back-top),
+html[data-vt-mode='route']::view-transition-old(vp-nav-indicator),
+html[data-vt-mode='route']::view-transition-new(vp-nav-indicator) {
+  mix-blend-mode: normal;
+  animation-duration: var(--blog-dur-fast);
+}
+
+html[data-vt-mode='route']::view-transition-old(root) {
+  animation: blog-vt-fade-out 140ms var(--blog-ease-in) both;
+}
+
+html[data-vt-mode='route']::view-transition-new(root) {
+  animation: blog-vt-page-in 240ms var(--blog-ease-out) both;
+}
+
+/* Scoped tag-filter transition: keep header and tag cloud pinned */
+html[data-vt-mode='tags'] .VPNavBar {
+  view-transition-name: vp-nav;
+}
+
+html[data-vt-mode='tags'] .tags-page .blog-page-header {
+  view-transition-name: tags-header;
+}
+
+html[data-vt-mode='tags'] .tags-page .tags-cloud {
+  view-transition-name: tags-cloud;
+}
+
+html[data-vt-mode='tags'] .tags-page .tags-results {
+  view-transition-name: tags-results;
+}
+
+html[data-vt-mode='tags']::view-transition-old(root),
+html[data-vt-mode='tags']::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-vt-mode='tags']::view-transition-group(vp-nav),
+html[data-vt-mode='tags']::view-transition-group(tags-header),
+html[data-vt-mode='tags']::view-transition-group(tags-cloud) {
+  animation-duration: 140ms;
+  animation-timing-function: var(--blog-ease-out);
+}
+
+html[data-vt-mode='tags']::view-transition-group(tags-results) {
+  animation: none;
+}
+
+html[data-vt-mode='tags']::view-transition-old(tags-header),
+html[data-vt-mode='tags']::view-transition-new(tags-header),
+html[data-vt-mode='tags']::view-transition-old(tags-cloud),
+html[data-vt-mode='tags']::view-transition-new(tags-cloud),
+html[data-vt-mode='tags']::view-transition-old(vp-nav),
+html[data-vt-mode='tags']::view-transition-new(vp-nav) {
+  mix-blend-mode: normal;
+  animation-duration: 140ms;
+}
+
+html[data-vt-mode='tags']::view-transition-old(tags-header),
+html[data-vt-mode='tags']::view-transition-new(tags-header),
+html[data-vt-mode='tags']::view-transition-old(tags-cloud),
+html[data-vt-mode='tags']::view-transition-new(tags-cloud),
+html[data-vt-mode='tags']::view-transition-old(tags-results),
+html[data-vt-mode='tags']::view-transition-new(tags-results) {
+  width: 100%;
+  height: auto;
+  mix-blend-mode: normal;
+}
+
+html[data-vt-mode='tags']::view-transition-old(tags-results) {
+  animation: blog-vt-fade-out 110ms var(--blog-ease-in) both;
+}
+
+html[data-vt-mode='tags']::view-transition-new(tags-results) {
+  animation: blog-vt-results-in 220ms var(--blog-ease-out) both;
+}
+
+/* Scoped theme transition: circular clip-path across full viewport */
+html[data-vt-mode='theme']::view-transition-old(root),
+html[data-vt-mode='theme']::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-vt-mode='theme'][data-vt-theme-dir='to-dark']::view-transition-old(root) {
+  z-index: 1;
+}
+
+html[data-vt-mode='theme'][data-vt-theme-dir='to-dark']::view-transition-new(root) {
+  z-index: 9999;
+}
+
+html[data-vt-mode='theme'][data-vt-theme-dir='to-light']::view-transition-old(root) {
+  z-index: 9999;
+}
+
+html[data-vt-mode='theme'][data-vt-theme-dir='to-light']::view-transition-new(root) {
+  z-index: 1;
+}
+
+/* Non-VT route entrance fallback & Vue list swap */
+@keyframes blog-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vp-route-enter {
+    animation: blog-page-in 240ms var(--blog-ease-out) both;
+  }
+
+  .blog-list-swap-enter-active {
+    transition:
+      opacity var(--blog-dur-base) var(--blog-ease-out),
+      transform var(--blog-dur-base) var(--blog-ease-out);
+  }
+
+  .blog-list-swap-leave-active {
+    transition:
+      opacity 120ms var(--blog-ease-in),
+      transform 120ms var(--blog-ease-in);
+  }
+
+  .blog-list-swap-enter-from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+
+  .blog-list-swap-leave-to {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+}
+
+/* ==========================================================================
+   Compact Initial Stagger & One-Shot Scroll Reveal
+   ========================================================================== */
+
+@keyframes blog-stagger-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .blog-stagger-list.is-stagger-active > :nth-child(-n + 8) {
+    --stagger-step: 28ms;
+    animation: blog-stagger-in 220ms var(--blog-ease-out) both;
+  }
+
+  @supports (animation-delay: calc(sibling-index() * 0.1s)) {
+    .blog-stagger-list.is-stagger-active > :nth-child(-n + 8) {
+      animation-delay: calc((sibling-index() - 1) * var(--stagger-step));
+    }
+  }
+
+  @supports not (animation-delay: calc(sibling-index() * 0.1s)) {
+    .blog-stagger-list.is-stagger-active > :nth-child(1) { animation-delay: 0ms; }
+    .blog-stagger-list.is-stagger-active > :nth-child(2) { animation-delay: 28ms; }
+    .blog-stagger-list.is-stagger-active > :nth-child(3) { animation-delay: 56ms; }
+    .blog-stagger-list.is-stagger-active > :nth-child(4) { animation-delay: 84ms; }
+    .blog-stagger-list.is-stagger-active > :nth-child(5) { animation-delay: 112ms; }
+    .blog-stagger-list.is-stagger-active > :nth-child(6) { animation-delay: 140ms; }
+    .blog-stagger-list.is-stagger-active > :nth-child(7) { animation-delay: 168ms; }
+    .blog-stagger-list.is-stagger-active > :nth-child(8) { animation-delay: 196ms; }
+  }
+
+  /* Applied dynamically by JS only to below-the-fold elements, never in SSR HTML */
+  [data-reveal='pending'] {
+    opacity: 0;
+    translate: 0 10px;
+  }
+
+  [data-reveal='visible'] {
+    opacity: 1;
+    translate: 0 0;
+    transition:
+      opacity var(--blog-dur-reveal) var(--blog-ease-out),
+      translate var(--blog-dur-reveal) var(--blog-ease-out);
+  }
+}
+
 @media (pointer: coarse) {
   .blog-tag-pill {
     min-block-size: 2.25rem;
@@ -489,10 +913,31 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
+  .VPLocalSearchBox .backdrop,
+  .VPLocalSearchBox .shell {
+    animation-duration: 100ms !important;
+  }
+
+  .blog-list-swap-enter-active,
+  .blog-list-swap-leave-active {
+    transition: opacity 100ms ease-out !important;
+  }
+
+  .blog-list-swap-enter-from,
+  .blog-list-swap-leave-to {
+    opacity: 0;
+  }
+
+  [data-reveal='pending'],
+  [data-reveal='visible'] {
+    opacity: 1 !important;
+    translate: none !important;
+    transition: none !important;
   }
 }

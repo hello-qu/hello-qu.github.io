@@ -68,11 +68,23 @@ const currentPost = computed(() => {
   color: var(--vp-c-brand-1);
   text-decoration: none;
   letter-spacing: 0.04em;
-  transition: opacity 0.18s ease;
+  transition:
+    opacity var(--blog-dur-fast) var(--blog-ease-out),
+    transform var(--blog-dur-fast) var(--blog-ease-out);
 }
 
 .article-header__category:hover {
-  opacity: 0.8;
+  opacity: 0.82;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .article-header__category:hover .article-header__dot {
+    transform: scale(1.3);
+  }
+
+  .article-header__category:active {
+    transform: scale(0.97);
+  }
 }
 
 .article-header__dot {
@@ -80,6 +92,7 @@ const currentPost = computed(() => {
   block-size: 6px;
   border-radius: 50%;
   background-color: var(--vp-c-brand-1);
+  transition: transform var(--blog-dur-fast) var(--blog-ease-out);
 }
 
 .article-header__title {

@@ -1,11 +1,19 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useData, useRoute } from 'vitepress'
 import { data as posts } from './posts.data.js'
 import { decodeComponentSafe } from '../utils/posts.js'
 
 const { params } = useData()
 const route = useRoute()
+const useListSwapTransition = ref(false)
+
+onMounted(() => {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return
+  const hasVt = typeof document.startViewTransition === 'function'
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  useListSwapTransition.value = !hasVt && !reduced
+})
 
 const currentTag = computed(() => {
   if (params?.value?.tag) {
@@ -39,7 +47,7 @@ const visiblePosts = computed(() => {
 </script>
 
 <template>
-  <div class="blog-shell">
+  <div class="blog-shell tags-page">
     <header class="blog-page-header">
       <p class="blog-kicker">TAGS</p>
       <h1 class="blog-page-title">
@@ -84,27 +92,34 @@ const visiblePosts = computed(() => {
     </nav>
 
     <section class="tags-results" aria-label="标签文章列表">
-      <ul v-if="visiblePosts.length" class="tags-list" role="list">
-        <li v-for="post in visiblePosts" :key="post.url" class="tags-list__item">
-          <a :href="post.url" class="tags-list__link">
-            <span class="tags-list__title">{{ post.title }}</span>
-            <span class="tags-list__meta">
-              <span
-                class="blog-cat-chip"
-                :class="{ 'is-tech': post.category === 'tech' }"
-              >
-                {{ post.categoryLabel }}
+      <Transition name="blog-list-swap" mode="out-in" :css="useListSwapTransition">
+        <ul
+          v-if="visiblePosts.length"
+          :key="`list-${currentTag || '__all__'}`"
+          class="tags-list blog-stagger-list"
+          role="list"
+        >
+          <li v-for="post in visiblePosts" :key="post.url" class="tags-list__item">
+            <a :href="post.url" class="tags-list__link">
+              <span class="tags-list__title">{{ post.title }}</span>
+              <span class="tags-list__meta">
+                <span
+                  class="blog-cat-chip"
+                  :class="{ 'is-tech': post.category === 'tech' }"
+                >
+                  {{ post.categoryLabel }}
+                </span>
+                <time :datetime="post.date" class="blog-date">{{ post.dateText }}</time>
               </span>
-              <time :datetime="post.date" class="blog-date">{{ post.dateText }}</time>
-            </span>
-          </a>
-        </li>
-      </ul>
+            </a>
+          </li>
+        </ul>
 
-      <p v-else class="tags-empty">
-        暂无匹配「{{ currentTag }}」的文章，
-        <a href="/tags/">查看全部文章</a>。
-      </p>
+        <p v-else :key="`empty-${currentTag || '__all__'}`" class="tags-empty">
+          暂无匹配「{{ currentTag }}」的文章，
+          <a href="/tags/">查看全部文章</a>。
+        </p>
+      </Transition>
     </section>
   </div>
 </template>
@@ -146,11 +161,17 @@ const visiblePosts = computed(() => {
   gap: 1rem;
   padding-block: 0.85rem;
   text-decoration: none;
-  transition: transform 0.18s ease;
+  transition: transform var(--blog-dur-fast) var(--blog-ease-out);
 }
 
-.tags-list__link:hover {
-  transform: translateX(3px);
+@media (prefers-reduced-motion: no-preference) {
+  .tags-list__link:hover {
+    transform: translateX(4px);
+  }
+
+  .tags-list__link:active {
+    transform: translateX(2px) scale(0.995);
+  }
 }
 
 .tags-list__title {
@@ -158,7 +179,7 @@ const visiblePosts = computed(() => {
   font-weight: 500;
   color: var(--vp-c-text-1);
   line-height: 1.55;
-  transition: color 0.18s ease;
+  transition: color var(--blog-dur-fast) var(--blog-ease-out);
 }
 
 .tags-list__link:hover .tags-list__title {

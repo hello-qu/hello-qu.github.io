@@ -33,11 +33,11 @@ const totalCount = computed(() => posts.length)
       <div class="home-section-head">
         <h2 id="recent-heading" class="home-section-head__title blog-serif">近期写作</h2>
         <a href="/archive/" class="home-section-head__more">
-          全部 {{ totalCount }} 篇 <span aria-hidden="true">→</span>
+          全部 {{ totalCount }} 篇 <span class="blog-arrow-right" aria-hidden="true">→</span>
         </a>
       </div>
 
-      <ul class="home-list" role="list">
+      <ul class="home-list blog-stagger-list" role="list">
         <li v-for="post in recentPosts" :key="post.url" class="home-list__item">
           <a :href="post.url" class="home-list__link">
             <span class="home-list__title">{{ post.title }}</span>
@@ -66,7 +66,7 @@ const totalCount = computed(() => posts.length)
       </a>
       <a href="/tags/" class="home-explore__link">
         <span>标签索引</span>
-        <span class="blog-date" aria-hidden="true">→</span>
+        <span class="blog-date blog-arrow-right" aria-hidden="true">→</span>
       </a>
     </nav>
   </div>
@@ -108,7 +108,9 @@ const totalCount = computed(() => posts.length)
   text-decoration: underline;
   text-underline-offset: 0.28em;
   text-decoration-color: var(--vp-c-border);
-  transition: color 0.18s ease, text-decoration-color 0.18s ease;
+  transition:
+    color var(--blog-dur-fast) var(--blog-ease-out),
+    text-decoration-color var(--blog-dur-fast) var(--blog-ease-out);
 }
 
 .home-intro__links a:hover {
@@ -144,7 +146,7 @@ const totalCount = computed(() => posts.length)
   font-size: 0.86rem;
   color: var(--vp-c-text-3);
   text-decoration: none;
-  transition: color 0.18s ease;
+  transition: color var(--blog-dur-fast) var(--blog-ease-out);
 }
 
 .home-section-head__more:hover {
@@ -168,11 +170,7 @@ const totalCount = computed(() => posts.length)
   gap: 1rem;
   padding-block: 0.85rem;
   text-decoration: none;
-  transition: transform 0.18s ease;
-}
-
-.home-list__link:hover {
-  transform: translateX(3px);
+  transition: transform var(--blog-dur-fast) var(--blog-ease-out);
 }
 
 .home-list__title {
@@ -180,7 +178,7 @@ const totalCount = computed(() => posts.length)
   font-weight: 500;
   color: var(--vp-c-text-1);
   line-height: 1.55;
-  transition: color 0.18s ease;
+  transition: color var(--blog-dur-fast) var(--blog-ease-out);
 }
 
 .home-list__link:hover .home-list__title {
@@ -216,15 +214,41 @@ const totalCount = computed(() => posts.length)
   font-weight: 500;
   text-decoration: none;
   transition:
-    border-color 0.18s ease,
-    background-color 0.18s ease,
-    color 0.18s ease;
+    border-color var(--blog-dur-base) var(--blog-ease-out),
+    background-color var(--blog-dur-base) var(--blog-ease-out),
+    color var(--blog-dur-base) var(--blog-ease-out),
+    box-shadow var(--blog-dur-base) var(--blog-ease-out),
+    transform var(--blog-dur-base) var(--blog-ease-out);
 }
 
 .home-explore__link:hover {
   border-color: var(--vp-c-brand-1);
   background-color: var(--blog-surface-hover);
   color: var(--vp-c-brand-1);
+  box-shadow: var(--blog-shadow-soft);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-section-head__more:hover .blog-arrow-right,
+  .home-explore__link:hover .blog-arrow-right {
+    transform: translateX(3px);
+  }
+
+  .home-list__link:hover {
+    transform: translateX(4px);
+  }
+
+  .home-list__link:active {
+    transform: translateX(2px) scale(0.995);
+  }
+
+  .home-explore__link:hover {
+    transform: translateY(-2px);
+  }
+
+  .home-explore__link:active {
+    transform: translateY(0) scale(0.985);
+  }
 }
 
 @media (max-width: 640px) {
