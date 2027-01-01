@@ -4,6 +4,7 @@ import { useData } from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
 import ArticleHeader from './components/ArticleHeader.vue'
 import ArticleFooter from './components/ArticleFooter.vue'
+import FortyQuestionsHeader from './components/FortyQuestionsHeader.vue'
 import ImageLightbox from './components/ImageLightbox.vue'
 import ReadingProgress from './components/ReadingProgress.vue'
 import BackToTop from './components/BackToTop.vue'
@@ -117,6 +118,7 @@ provide('toggle-appearance', async (event) => {
   <Layout>
     <template #doc-before>
       <ArticleHeader />
+      <FortyQuestionsHeader />
     </template>
     <template #doc-after>
       <ArticleFooter />

@@ -1,7 +1,10 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import matter from 'gray-matter'
 import { defineConfig } from 'vitepress'
 import { parsePostDate } from './utils/date.js'
+import { isDraftFrontmatter } from './utils/forty-questions.js'
 import {
   SITE_DESCRIPTION,
   SITE_TITLE,
@@ -10,6 +13,33 @@ import {
   extractExcerpt
 } from './utils/posts.js'
 import { generateRss } from './utils/rss.js'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const DOCS_DIR = path.resolve(__dirname, '..')
+
+function getDraftFortyQuestionExcludes() {
+  const dir = path.join(DOCS_DIR, '40-questions')
+  if (!fs.existsSync(dir)) return []
+
+  const excludes = []
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isFile() || !/^\d{4}\.md$/.test(entry.name)) continue
+    try {
+      const raw = fs.readFileSync(path.join(dir, entry.name), 'utf-8')
+      const { data } = matter(raw)
+      if (isDraftFrontmatter(data)) {
+        excludes.push(`40-questions/${entry.name}`)
+      }
+    } catch {
+      // Ignore unreadable files
+    }
+  }
+  return excludes
+}
+
+const isDevCommand = process.argv.some((arg) => arg === 'dev')
+const isBuildCommand = !isDevCommand && process.argv.some((arg) => arg === 'build')
+const draftExcludes = isBuildCommand ? getDraftFortyQuestionExcludes() : []
 
 const RSS_ICON_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.18 15.64a2.18 2.18 0 0 1 2.18 2.18C8.36 19 7.38 20 6.18 20C5 20 4 19 4 17.82a2.18 2.18 0 0 1 2.18-2.18M4 4.44A15.56 15.56 0 0 1 19.56 20h-2.83A12.73 12.73 0 0 0 4 7.27V4.44m0 5.66a9.9 9.9 0 0 1 9.9 9.9h-2.83A7.07 7.07 0 0 0 4 12.93V10.1Z"/></svg>'
@@ -26,6 +56,7 @@ export default defineConfig({
   // Keep .html suffix so percent-encoded CJK/space URLs hit static files directly on GitHub Pages
   cleanUrls: false,
   lastUpdated: true,
+  srcExclude: draftExcludes,
 
   sitemap: {
     hostname: SITE_URL
@@ -146,6 +177,7 @@ export default defineConfig({
         _render(src, env, md) {
           const html = md.render(src, env)
           if (env.frontmatter?.search === false) return ''
+          if (isDraftFrontmatter(env.frontmatter)) return ''
           if (env.frontmatter?.layout === 'page') return ''
           const tags = Array.isArray(env.frontmatter?.tags)
             ? env.frontmatter.tags.join(' ')
